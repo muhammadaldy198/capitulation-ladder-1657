@@ -25,11 +25,11 @@ def batch(seq, prices, cash=10_000_000_000, positions=()):
 
 
 class TestBot(unittest.TestCase):
-    def test_cold_open_washout_buys(self):
+    def test_deep_washout_buys(self):
         bot = Bot(HELLO)
         orders = []
-        # SOL flushes 6% over 8 bars then steadies; others flat.
-        path = [100, 99, 98, 97, 96, 95, 94, 94]
+        # SOL flushes 8% over 28 bars then steadies; others flat.
+        path = [100 - 0.3 * i for i in range(27)] + [92, 92]
         for i, p in enumerate(path):
             orders = bot.on_batch(batch(i, {"SOL": p * 1_000_000,
                                             "WIF": 50_000_000,

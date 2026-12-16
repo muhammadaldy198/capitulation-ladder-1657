@@ -4,19 +4,18 @@ Mechanism, built for a cold-start 72-hour forward window: a symbol
 that has flushed far below its recent high is bought at near the
 25% weight cap, because deep hourly washouts in this universe mean
 revert over the next half day while shallow dips keep sliding.
-Three entry tiers share one book. The core tier needs a close at
-least 5.5% under the 24-bar high with RSI14 at most 40 and the
-latest bar no longer crashing. The cold-open tier covers the first
-day of a window, before 24 bars exist: from bar 6 it buys a close
-at least 4% under the high seen so far, again RSI-gated, so the
-bot is working while a 24-bar bot is still blind. A ladder add-on
+The core entry needs a close at least 5.5% under the 24-bar high
+with RSI14 at most 40 and the latest bar no longer crashing;
+shallower or earlier entries were tested and lose, because a dip
+measured against a short high is mostly noise. A three-rung ladder
 tops a held washout back toward the cap when the flush deepens
-past 8% and again past 11%, lowering the average cost into the
+past 6%, 7.5%, and 9%, lowering the average cost into the
 capitulation instead of averaging shallow noise. Exits harvest the
-bounce: 4% take-profit, a 0.9% trail once up 1.8%, a recovered
-exit when price is back within 1% of its high with profit banked,
-a 6% stop, and a 40-bar maximum hold. If the book sits empty for
-10 bars (a calm or rising window with no washouts), a half-size
+bounce and cut what does not bounce: 3.5% take-profit, a 0.8%
+trail once up 1.5%, a 3.5% stop, and a 36-bar maximum hold, so
+capital recycles into the next washout instead of riding a slide.
+If the book sits empty for 12 bars (a calm or rising window with
+no washouts), a 40%-size
 momentum sleeve buys the strongest 6-bar risers so the entry still
 trades and can beat buy-and-hold instead of holding cash through a
 rising window, which is exactly where a washout-only bot takes no
@@ -29,22 +28,22 @@ import json
 import sys
 
 CORE_DIP = 0.055
-COLD_DIP = 0.04
-COLD_MIN_BARS = 6
-ADD_DIPS = (0.08, 0.11)
+COLD_DIP = 0.055
+COLD_MIN_BARS = 24
+ADD_DIPS = (0.06, 0.075, 0.09)
 RSI_MAX = 40.0
 CONFIRM = -0.005
-WEIGHT = 0.245
+WEIGHT = 0.25
 SEATS = 7
-TP = 0.04
-TRAIL_ARM = 0.018
-TRAIL = 0.009
-STOP = 0.06
-HOLD = 40
+TP = 0.035
+TRAIL_ARM = 0.015
+TRAIL = 0.008
+STOP = 0.035
+HOLD = 36
 COOL = 1
-IDLE_BARS = 10
+IDLE_BARS = 12
 MOM_MIN = 0.005
-MOM_FRAC = 0.5
+MOM_FRAC = 0.4
 SLIP_BPS = 300
 MIN_NOTIONAL = 1_000_000
 MIN_TRADE = 100_000_000
@@ -125,10 +124,7 @@ class Bot:
             gain = self.value(symbol, qty) / cost - 1 if cost else 0.0
             drop = closes[-1] / self.peak[symbol] - 1
             dip_now = self.dip(symbol)
-            recovered = (dip_now is not None and dip_now > -0.01
-                         and gain > 0.01)
             if (gain >= TP or gain <= -STOP or self.age[symbol] >= HOLD
-                    or recovered
                     or (gain > TRAIL_ARM and drop <= -TRAIL)):
                 orders.append(self.order("sell", symbol, "qty", qty))
                 exiting.add(symbol)
