@@ -29,9 +29,10 @@ class TestBot(unittest.TestCase):
         bot = Bot(HELLO)
         orders = []
         # SOL flushes 8% over 28 bars then steadies; others flat.
-        path = [100 - 0.3 * i for i in range(27)] + [92, 92]
+        path = [100_000_000 - 300_000 * i for i in range(27)]
+        path += [92_000_000, 92_000_000]
         for i, p in enumerate(path):
-            orders = bot.on_batch(batch(i, {"SOL": p * 1_000_000,
+            orders = bot.on_batch(batch(i, {"SOL": p,
                                             "WIF": 50_000_000,
                                             "RAY": 50_000_000}))
         buys = [o for o in orders if o["side"] == "buy"]
